@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💰 Tracker Ingresos Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-bg: #0a0e17;
+            --card-bg: rgba(20, 28, 45, 0.95);
+            --accent-color: #FFD700; /* Dorado */
+            --accent-glow: rgba(255, 215, 0, 0.3);
+            --text-main: #f0f0f0;
+            --text-muted: #a0b0c0;
+            --border-color: #2a3a5a;
+            --success-color: #00e676;
+            --danger-color: #ff1744;
+            --info-color: #2979ff;
+            --input-bg: rgba(10, 15, 25, 0.9);
+            --font-heading: 'Montserrat', sans-serif;
+            --font-mono: 'Roboto Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-mono);
+            background: linear-gradient(135deg, #0a0e17 0%, #121826 50%, #1a2335 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            padding-bottom: 100px; /* Espacio para el reporte semanal */
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* --- Header & Nav --- */
+        .header { text-align: center; margin: 20px 0 25px; z-index: 2; }
+        .header h1 {
+            font-family: var(--font-heading);
+            font-size: clamp(22px, 5vw, 32px);
+            background: linear-gradient(to right, var(--accent-color), #FFF8E1, var(--accent-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 800;
+            text-shadow: 0 2px 10px var(--accent-glow);
+        }
+
+        /* --- Calendario --- */
+        .calendar-dropdown { position: absolute; top: 20px; right: 20px; z-index: 1000; }
+        .calendar-toggle {
+            background: rgba(255, 215, 0, 0.1); color: var(--accent-color);
+            border: 1px solid var(--accent-color); border-radius: 12px;
+            padding: 10px 20px; font-weight: 700; display: flex; align-items: center; gap: 8px;
+            transition: 0.3s; backdrop-filter: blur(5px); cursor: pointer;
+        }
+        .calendar-toggle:hover { background: rgba(255, 215, 0, 0.2); transform: translateY(-2px); }
+        .calendar-popup {
+            position: absolute; top: 55px; right: 0; background: var(--card-bg);
+            border: 1px solid var(--border-color); border-radius: 16px; padding: 20px;
+            width: 320px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); display: none;
+        }
+        .calendar-popup.active { display: block; animation: slideDown 0.2s ease; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: 0; } }
+        
+        .calendar-header-controls { display: flex; justify-content: space-between; margin-bottom: 15px; color: var(--accent-color); font-weight: bold; }
+        .nav-btn { background: transparent; color: var(--accent-color); font-size: 18px; padding: 0 10px; cursor: pointer; }
+        #calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+        .calendar-header { font-size: 0.8rem; color: var(--text-muted); padding-bottom: 5px; }
+        .calendar-day {
+            height: 36px; display: flex; align-items: center; justify-content: center;
+            border-radius: 6px; cursor: pointer; font-size: 0.9rem; transition: 0.2s;
+        }
+        .calendar-day:hover { background: rgba(255,255,255,0.1); }
+        .calendar-day.active { border-color: var(--accent-color); border: 1px solid var(--accent-color); color: var(--accent-color); font-weight: bold; }
+        .calendar-day.has-data { background: rgba(27, 94, 32, 0.5); color: #a5d6a7; }
+
+        /* --- Tabs --- */
+        .tabs {
+            display: flex; background: rgba(20, 28, 45, 0.8); border-radius: 16px;
+            padding: 5px; margin-bottom: 25px; width: 100%; max-width: 1200px;
+            border: 1px solid var(--border-color); flex-wrap: wrap;
+        }
+        .tab {
+            flex: 1; text-align: center; padding: 12px; cursor: pointer;
+            font-family: var(--font-heading); font-weight: 700; color: var(--text-muted);
+            border-radius: 12px; transition: 0.3s; min-width: 100px;
+        }
+        .tab.active {
+            background: rgba(40, 55, 85, 0.6); color: var(--accent-color);
+            border: 1px solid var(--accent-color); box-shadow: 0 0 15px rgba(255, 215, 0, 0.1);
+        }
+
+        /* --- Containers --- */
+        .rates-section, .container, .summary {
+            width: 100%; max-width: 1200px; background: var(--card-bg);
+            border-radius: 20px; border: 1px solid var(--border-color);
+            margin-bottom: 25px; padding: 25px; box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+        }
+        .rates-grid, .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+        .rate-item, .summary-item {
+            background: rgba(255,255,255,0.03); padding: 15px;
+            border-radius: 12px; text-align: center; border: 1px solid var(--border-color);
+        }
+        
+        /* --- Inputs --- */
+        input[type="number"] {
+            width: 100%; padding: 10px; text-align: center; background: var(--input-bg);
+            border: 1px solid var(--border-color); color: var(--accent-color);
+            border-radius: 8px; font-family: var(--font-mono); font-size: 1rem;
+        }
+        input:focus { border-color: var(--accent-color); outline: none; }
+        .rate-label { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; display: block; }
+
+        /* --- Tabla --- */
+        .table-wrapper { overflow-x: auto; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th { padding: 12px; color: var(--accent-color); border-bottom: 1px solid var(--accent-color); font-family: var(--font-heading); }
+        td { padding: 10px; border-bottom: 1px solid var(--border-color); text-align: center; }
+        .detail-value { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+
+        /* --- Botones --- */
+        .btn-add {
+            background: linear-gradient(to right, #1b5e20, #2e7d32); color: #fff;
+            padding: 12px 30px; border-radius: 50px; font-weight: bold; cursor: pointer;
+            transition: 0.3s; border: none; font-size: 1rem;
+        }
+        .btn-add:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(46, 125, 50, 0.4); }
+        .delete-btn {
+            background: rgba(136, 14, 79, 0.2); color: #ff80ab; width: 32px; height: 32px;
+            border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+            cursor: pointer; border: none;
+        }
+        .delete-btn:hover { background: var(--danger-color); color: white; }
+
+        /* --- Mercado Libre --- */
+        .ml-options { display: flex; gap: 10px; justify-content: center; margin-top: 15px; flex-wrap: wrap; }
+        .btn-quick {
+            background: rgba(255, 215, 0, 0.1); border: 1px solid var(--accent-color);
+            color: var(--accent-color); padding: 8px 16px; border-radius: 20px;
+            cursor: pointer; font-family: var(--font-mono); transition: 0.2s;
+        }
+        .btn-quick:hover { background: var(--accent-color); color: #000; }
+
+        /* --- Reporte Semanal (Estilo Especial) --- */
+        .weekly-report {
+            width: 100%; max-width: 1200px; margin-top: 20px;
+            background: linear-gradient(180deg, #1a2335 0%, #0d1117 100%);
+            border: 2px solid var(--info-color);
+            border-radius: 20px; padding: 25px;
+            box-shadow: 0 0 30px rgba(41, 121, 255, 0.15);
+        }
+        .weekly-header {
+            text-align: center; margin-bottom: 20px; color: var(--info-color);
+            font-family: var(--font-heading); font-size: 1.4rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 1.5px;
+        }
+        .weekly-card {
+            background: rgba(255,255,255,0.03); border-radius: 15px; padding: 20px;
+            border: 1px solid var(--border-color); margin-bottom: 15px;
+        }
+        .weekly-card h4 { color: #fff; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        .weekly-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.95rem; }
+        .weekly-row.final { border-top: 1px dashed #555; padding-top: 10px; margin-top: 10px; font-size: 1.2rem; font-weight: bold; }
+        .impuesto-tag { color: var(--danger-color); font-size: 0.8rem; font-style: italic; }
+
+        @media (max-width: 768px) {
+            .calendar-dropdown { top: 10px; right: 10px; }
+            .weekly-row { font-size: 0.85rem; }
+            .weekly-row.final { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calendar-dropdown">
+        <button class="calendar-toggle" id="calendarToggle">
+            <i class="fas fa-calendar-alt"></i>
+            <span id="currentDateDisplay">Hoy</span>
+        </button>
+        <div class="calendar-popup" id="calendarPopup">
+            <div class="calendar-header-controls">
+                <button class="nav-btn" id="prevMonth">&lt;</button>
+                <div id="monthYear"></div>
+                <button class="nav-btn" id="nextMonth">&gt;</button>
+            </div>
+            <div id="calendar"></div>
+        </div>
+    </div>
+
+    <div class="header">
+        <h1>💰 TRACKER INGRESOS PRO</h1>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" onclick="cambiarTab('zubale')">Zubale</div>
+        <div class="tab" onclick="cambiarTab('boosmap')">Boosmap</div>
+        <div class="tab" onclick="cambiarTab('mercadolibre')">Mercado Libre</div>
+    </div>
+
+    <div id="appContent"></div>
+
+    <div class="weekly-report">
+        <div class="weekly-header">
+            <i class="fas fa-chart-line"></i> Corte Semanal (Lun - Dom)
+        </div>
+        <div style="text-align: center; color: #888; margin-bottom: 20px; font-size: 0.9rem;" id="rangoSemanaDisplay">
+            Semana del ... al ...
+        </div>
+
+        <div class="weekly-card">
+            <h4>🛒 INGRESOS LÍDER (Zubale + Boosmap)</h4>
+            <div class="weekly-row">
+                <span>Total Bruto Acumulado:</span>
+                <span style="color: var(--text-main);" id="wk-lider-bruto">$ 0</span>
+            </div>
+            <div class="weekly-row">
+                <span>Retención de Impuestos (14.5%):</span>
+                <span style="color: var(--danger-color);" id="wk-lider-tax">- $ 0</span>
+            </div>
+            <div class="weekly-row final">
+                <span>TOTAL LÍQUIDO A PAGAR:</span>
+                <span style="color: var(--success-color);" id="wk-lider-neto">$ 0</span>
+            </div>
+        </div>
+
+        <div class="weekly-card">
+            <h4>📦 INGRESOS MERCADO LIBRE</h4>
+            <div class="weekly-row">
+                <span>Total Rutas Acumulado:</span>
+                <span style="color: var(--text-main);" id="wk-ml-bruto">$ 0</span>
+            </div>
+            <div class="weekly-row">
+                <span>Descuentos / Impuestos (0%):</span>
+                <span style="color: var(--text-muted);">$ 0</span>
+            </div>
+            <div class="weekly-row final">
+                <span>TOTAL LÍQUIDO A PAGAR:</span>
+                <span style="color: var(--info-color);" id="wk-ml-neto">$ 0</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Configuración ---
+        const CONFIG = {
+            zubale: {
+                nombre: 'Zubale',
+                tarifasDefault: { km: 240, item: 100, base: 3000 },
+                inputs: [
+                    { key: 'km', label: 'Km (ida)', ph: '9', calc: (val, t) => val * 2 * t.km },
+                    { key: 'item', label: 'SKUs', ph: '70', calc: (val, t) => val * t.item }
+                ],
+                resumenLabels: { km: 'Km Totales', item: 'SKUs Totales' }
+            },
+            boosmap: {
+                nombre: 'Boosmap',
+                tarifasDefault: { km: 240, item: 44, base: 3000 },
+                inputs: [
+                    { key: 'km', label: 'Km (ida)', ph: '9', calc: (val, t) => val * 2 * t.km },
+                    { key: 'item', label: 'Unidades', ph: '50', calc: (val, t) => val * t.item }
+                ],
+                resumenLabels: { km: 'Km Totales', item: 'Unidades Totales' }
+            },
+            mercadolibre: {
+                nombre: 'Mercado Libre',
+                tipo: 'custom_value',
+                tarifasDefault: { dia: 45000 } // Valor por defecto nuevo
+            }
+        };
+
+        // --- Estado ---
+        let estado = {
+            empresaActual: 'zubale',
+            fechaSeleccionada: getLocalISODate(),
+            datos: JSON.parse(localStorage.getItem('ingresosMultiAppV2')) || {},
+            vistaMes: new Date().getMonth(),
+            vistaAnio: new Date().getFullYear()
+        };
+
+        // --- Utilidades ---
+        function getLocalISODate(d = new Date()) {
+            const offset = d.getTimezoneOffset() * 60000;
+            return new Date(d.getTime() - offset).toISOString().split('T')[0];
+        }
+
+        function formatearPesos(num) {
+            return '$ ' + Math.round(num).toLocaleString('es-CL');
+        }
+
+        function guardarEstado() {
+            localStorage.setItem('ingresosMultiAppV2', JSON.stringify(estado.datos));
+            renderizarCalendario();
+            calcularReporteSemanal(); // Actualizar reporte al guardar
+        }
+
+        // --- Lógica de Negocio ---
+        function getDatosDia(fecha = estado.fechaSeleccionada) {
+            if (!estado.datos[fecha]) estado.datos[fecha] = {};
+            
+            if (!estado.datos[fecha][estado.empresaActual]) {
+                const conf = CONFIG[estado.empresaActual];
+                if (conf.tipo === 'custom_value') {
+                    // Mercado Libre: Activo false por defecto
+                    estado.datos[fecha][estado.empresaActual] = { activo: false, valor: 0 };
+                } else {
+                    // Zubale/Boosmap
+                    estado.datos[fecha][estado.empresaActual] = { 
+                        tarifas: { ...conf.tarifasDefault }, 
+                        pedidos: [{ id: 1, km: '', item: '' }] 
+                    };
+                }
+            }
+            return estado.datos[fecha][estado.empresaActual];
+        }
+
+        // --- Renderizado ---
+        function init() {
+            renderizarApp();
+            inicializarCalendario();
+            actualizarFechaDisplay();
+            calcularReporteSemanal();
+        }
+
+        function cambiarTab(empresa) {
+            estado.empresaActual = empresa;
+            document.querySelectorAll('.tab').forEach(t => {
+                t.classList.toggle('active', t.innerText === CONFIG[empresa].nombre);
+            });
+            renderizarApp();
+        }
+
+        function renderizarApp() {
+            const contenedor = document.getElementById('appContent');
+            const conf = CONFIG[estado.empresaActual];
+            const datos = getDatosDia();
+
+            if (conf.tipo === 'custom_value') {
+                // --- VISTA MERCADO LIBRE MEJORADA ---
+                const valorActual = datos.valor > 0 ? datos.valor : '';
+                
+                contenedor.innerHTML = `
+                    <div class="container mercadolibre-section" style="text-align:center; padding: 30px;">
+                        <h3 style="color: var(--accent-color); margin-bottom:20px;">Ruta Mercado Libre</h3>
+                        
+                        <div style="margin-bottom: 25px;">
+                            <label class="rate-label" style="font-size: 1rem; margin-bottom:10px;">¿Cuánto pagó la ruta hoy?</label>
+                            <input type="number" id="inputML" value="${valorActual}" placeholder="Ej. 45000" 
+                                style="max-width: 250px; font-size: 1.5rem; padding: 15px; font-weight:bold;"
+                                oninput="updateMLValue(this.value)">
+                        </div>
+
+                        <div class="ml-options">
+                            <button class="btn-quick" onclick="setQuickValue(45000)">Ruta $45.000</button>
+                            <button class="btn-quick" onclick="setQuickValue(65000)">Ruta $65.000</button>
+                            <button class="btn-quick" onclick="setQuickValue(0)" style="border-color: var(--danger-color); color: var(--danger-color)">Borrar (No trabaje)</button>
+                        </div>
+
+                        <div class="summary" style="margin-top:30px; border: 1px solid ${datos.valor > 0 ? 'var(--success-color)' : 'var(--border-color)'}">
+                            <h2 style="margin-bottom:5px">TOTAL DÍA</h2>
+                            <div class="summary-value">${formatearPesos(datos.valor || 0)}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // --- VISTA ZUBALE / BOOSMAP ---
+                let htmlTarifas = `
+                    <div class="rates-section">
+                        <div class="rates-title">TARIFAS ${conf.nombre.toUpperCase()}</div>
+                        <div class="rates-grid">
+                            <div class="rate-item">
+                                <label class="rate-label">Valor Km ($)</label>
+                                <input type="number" value="${datos.tarifas.km}" onchange="actualizarTarifa('km', this.value)">
+                            </div>
+                            <div class="rate-item">
+                                <label class="rate-label">Valor ${conf.inputs[1].label.split(' ')[0]} ($)</label>
+                                <input type="number" value="${datos.tarifas.item}" onchange="actualizarTarifa('item', this.value)">
+                            </div>
+                            <div class="rate-item">
+                                <label class="rate-label">Base Pedido ($)</label>
+                                <input type="number" value="${datos.tarifas.base}" onchange="actualizarTarifa('base', this.value)">
+                            </div>
+                        </div>
+                    </div>`;
+
+                let htmlTabla = `
+                    <div class="container">
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>${conf.inputs[0].label}</th>
+                                        <th>${conf.inputs[1].label}</th>
+                                        <th>Base</th>
+                                        <th>Total</th>
+                                        <th><i class="fas fa-trash"></i></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaBody">
+                                    ${renderizarFilasTabla(datos.pedidos, conf, datos.tarifas)}
+                                </tbody>
+                                <tfoot>
+                                    <tr class="total-row">
+                                        <td colspan="4" style="text-align:right; padding-right:20px">TOTAL DÍA:</td>
+                                        <td id="totalDiaDisplay">$ 0</td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        <div class="add-row">
+                            <button class="btn-add" onclick="agregarPedido()"><i class="fas fa-plus"></i> AGREGAR</button>
+                        </div>
+                    </div>`;
+
+                // Resumen rápido del día (sin duplicar el semanal)
+                let htmlResumen = `
+                <div class="summary">
+                   <div class="summary-grid">
+                        <div class="summary-item">
+                            <div class="summary-label">Total Ganado Hoy</div>
+                            <div class="summary-value" id="resTotal">$ 0</div>
+                        </div>
+                   </div>
+                </div>`;
+
+                contenedor.innerHTML = htmlTarifas + htmlTabla + htmlResumen;
+                actualizarCalculosVisuales();
+            }
+        }
+
+        function renderizarFilasTabla(pedidos, conf, tarifas) {
+            return pedidos.map((p, index) => {
+                const valKm = p.km ? conf.inputs[0].calc(p.km, tarifas) : 0;
+                const valItem = p.item ? conf.inputs[1].calc(p.item, tarifas) : 0;
+                const total = valKm + valItem + tarifas.base;
+                
+                return `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>
+                        <input type="number" value="${p.km}" placeholder="${conf.inputs[0].ph}" oninput="updatePedido(${index}, 'km', this.value)">
+                        <div class="detail-value">${p.km ? formatearPesos(valKm) : '-'}</div>
+                    </td>
+                    <td>
+                        <input type="number" value="${p.item}" placeholder="${conf.inputs[1].ph}" oninput="updatePedido(${index}, 'item', this.value)">
+                        <div class="detail-value">${p.item ? formatearPesos(valItem) : '-'}</div>
+                    </td>
+                    <td><div>${formatearPesos(tarifas.base)}</div></td>
+                    <td style="font-weight:bold; color:#a5d6a7">${formatearPesos(total)}</td>
+                    <td><button class="delete-btn" onclick="eliminarPedido(${index})"><i class="fas fa-times"></i></button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        // --- Funciones Mercado Libre (Actualizadas) ---
+        function updateMLValue(val) {
+            const datos = getDatosDia();
+            datos.valor = parseFloat(val) || 0;
+            datos.activo = datos.valor > 0;
+            guardarEstado();
+            // Actualizamos visualmente solo el resumen para no perder el foco del input
+            document.querySelector('.mercadolibre-section .summary-value').innerText = formatearPesos(datos.valor);
+            document.querySelector('.mercadolibre-section .summary').style.borderColor = datos.valor > 0 ? 'var(--success-color)' : 'var(--border-color)';
+        }
+
+        function setQuickValue(monto) {
+            const input = document.getElementById('inputML');
+            input.value = monto === 0 ? '' : monto;
+            updateMLValue(monto);
+        }
+
+        // --- Funciones Zubale/Boosmap ---
+        function actualizarTarifa(tipo, valor) {
+            const datos = getDatosDia();
+            datos.tarifas[tipo] = parseFloat(valor) || 0;
+            guardarEstado();
+            renderizarApp();
+        }
+
+        function updatePedido(index, campo, valor) {
+            const datos = getDatosDia();
+            datos.pedidos[index][campo] = valor === '' ? '' : parseFloat(valor);
+            guardarEstado(); // Esto dispara calcularReporteSemanal
+            // Hack para mantener foco
+            const inputs = document.querySelectorAll(`#tablaBody tr:nth-child(${index+1}) input`);
+            if (inputs.length > 0) {
+                 // Recalcular visuales de la fila sin perder foco es complejo en vanilla JS puro
+                 // para simplicidad, recalculamos totales abajo
+                 actualizarCalculosVisuales();
+            }
+        }
+
+        function agregarPedido() {
+            const datos = getDatosDia();
+            datos.pedidos.push({ id: Date.now(), km: '', item: '' });
+            guardarEstado();
+            renderizarApp();
+            setTimeout(() => document.querySelector('.table-wrapper').scrollTop = 9999, 10);
+        }
+
+        function eliminarPedido(index) {
+            const datos = getDatosDia();
+            datos.pedidos.splice(index, 1);
+            guardarEstado();
+            renderizarApp();
+        }
+
+        function actualizarCalculosVisuales() {
+            const conf = CONFIG[estado.empresaActual];
+            const datos = getDatosDia();
+            if (!datos.pedidos) return;
+            let totDinero = 0;
+
+            // Recorrer filas para actualizar texto de "Total"
+            const filas = document.querySelectorAll('#tablaBody tr');
+            datos.pedidos.forEach((p, idx) => {
+                const k = parseFloat(p.km) || 0;
+                const i = parseFloat(p.item) || 0;
+                const ganancia = (conf.inputs[0].calc(k, datos.tarifas) + conf.inputs[1].calc(i, datos.tarifas) + datos.tarifas.base);
+                totDinero += ganancia;
+                
+                // Actualizar celda total
+                if(filas[idx]) {
+                    filas[idx].cells[4].innerText = formatearPesos(ganancia);
+                    // Actualizar detalles pequeños
+                    filas[idx].cells[1].querySelector('.detail-value').innerText = p.km ? formatearPesos(conf.inputs[0].calc(k, datos.tarifas)) : '-';
+                    filas[idx].cells[2].querySelector('.detail-value').innerText = p.item ? formatearPesos(conf.inputs[1].calc(i, datos.tarifas)) : '-';
+                }
+            });
+
+            document.getElementById('totalDiaDisplay').innerText = formatearPesos(totDinero);
+            document.getElementById('resTotal').innerText = formatearPesos(totDinero);
+        }
+
+        // --- Lógica de REPORTE SEMANAL (NUEVO) ---
+        function calcularReporteSemanal() {
+            // 1. Determinar rango de la semana actual seleccionada
+            const fechaSel = new Date(estado.fechaSeleccionada + 'T00:00:00');
+            const diaSemana = fechaSel.getDay() || 7; // 1 (Lun) a 7 (Dom)
+            
+            const lunes = new Date(fechaSel);
+            lunes.setDate(fechaSel.getDate() - diaSemana + 1);
+            
+            const domingo = new Date(lunes);
+            domingo.setDate(lunes.getDate() + 6);
+
+            // Mostrar rango
+            const opts = { day: 'numeric', month: 'short' };
+            document.getElementById('rangoSemanaDisplay').innerText = 
+                `Semana del ${lunes.toLocaleDateString('es-ES', opts)} al ${domingo.toLocaleDateString('es-ES', opts)}`;
+
+            // 2. Iterar los días y sumar
+            let totalLiderBruto = 0;
+            let totalMLBruto = 0;
+
+            for (let d = new Date(lunes); d <= domingo; d.setDate(d.getDate() + 1)) {
+                const iso = getLocalISODate(d);
+                const dataDia = estado.datos[iso];
+                
+                if (dataDia) {
+                    // Sumar Zubale
+                    if (dataDia.zubale && dataDia.zubale.pedidos) {
+                        dataDia.zubale.pedidos.forEach(p => {
+                            const k = parseFloat(p.km) || 0;
+                            const i = parseFloat(p.item) || 0;
+                            totalLiderBruto += (k * 2 * dataDia.zubale.tarifas.km) + (i * dataDia.zubale.tarifas.item) + dataDia.zubale.tarifas.base;
+                        });
+                    }
+                    // Sumar Boosmap
+                    if (dataDia.boosmap && dataDia.boosmap.pedidos) {
+                        dataDia.boosmap.pedidos.forEach(p => {
+                            const k = parseFloat(p.km) || 0;
+                            const i = parseFloat(p.item) || 0;
+                            totalLiderBruto += (k * 2 * dataDia.boosmap.tarifas.km) + (i * dataDia.boosmap.tarifas.item) + dataDia.boosmap.tarifas.base;
+                        });
+                    }
+                    // Sumar Mercado Libre
+                    if (dataDia.mercadolibre && dataDia.mercadolibre.valor) {
+                        totalMLBruto += parseFloat(dataDia.mercadolibre.valor);
+                    }
+                }
+            }
+
+            // 3. Cálculos de Impuestos (14.5% 2025 Chile)
+            const retencionLider = totalLiderBruto * 0.145;
+            const netoLider = totalLiderBruto - retencionLider;
+            
+            const netoML = totalMLBruto; // Sin descuento
+
+            // 4. Renderizar Resultados
+            document.getElementById('wk-lider-bruto').innerText = formatearPesos(totalLiderBruto);
+            document.getElementById('wk-lider-tax').innerText = '- ' + formatearPesos(retencionLider);
+            document.getElementById('wk-lider-neto').innerText = formatearPesos(netoLider);
+            
+            document.getElementById('wk-ml-bruto').innerText = formatearPesos(totalMLBruto);
+            document.getElementById('wk-ml-neto').innerText = formatearPesos(netoML);
+        }
+
+        // --- Calendario Core ---
+        function inicializarCalendario() {
+            const toggle = document.getElementById('calendarToggle');
+            const popup = document.getElementById('calendarPopup');
+            
+            toggle.onclick = (e) => { e.stopPropagation(); popup.classList.toggle('active'); renderizarCalendario(); };
+            document.addEventListener('click', (e) => { if (!popup.contains(e.target) && e.target !== toggle) popup.classList.remove('active'); });
+            document.getElementById('prevMonth').onclick = () => cambiarMes(-1);
+            document.getElementById('nextMonth').onclick = () => cambiarMes(1);
+        }
+
+        function cambiarMes(delta) {
+            estado.vistaMes += delta;
+            if (estado.vistaMes > 11) { estado.vistaMes = 0; estado.vistaAnio++; }
+            else if (estado.vistaMes < 0) { estado.vistaMes = 11; estado.vistaAnio--; }
+            renderizarCalendario();
+        }
+
+        function renderizarCalendario() {
+            const container = document.getElementById('calendar');
+            document.getElementById('monthYear').innerText = 
+                new Date(estado.vistaAnio, estado.vistaMes).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+            container.innerHTML = '';
+
+            ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa'].forEach(d => 
+                container.innerHTML += `<div class="calendar-header">${d}</div>`);
+
+            const primerDia = new Date(estado.vistaAnio, estado.vistaMes, 1);
+            const ultimoDia = new Date(estado.vistaAnio, estado.vistaMes + 1, 0);
+            const startDay = primerDia.getDay();
+
+            for (let i = 0; i < startDay; i++) container.appendChild(document.createElement('div'));
+
+            for (let i = 1; i <= ultimoDia.getDate(); i++) {
+                const dia = document.createElement('div');
+                dia.className = 'calendar-day';
+                dia.innerText = i;
+                
+                const iso = `${estado.vistaAnio}-${String(estado.vistaMes + 1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+                if (iso === estado.fechaSeleccionada) dia.classList.add('active');
+                
+                // Punto verde si hay datos
+                if (estado.datos[iso]) {
+                    const hayData = Object.values(estado.datos[iso]).some(v => 
+                        (v.valor > 0) || (v.pedidos && v.pedidos.length && (v.pedidos[0].km || v.pedidos.length > 1))
+                    );
+                    if (hayData) dia.classList.add('has-data');
+                }
+
+                dia.onclick = () => {
+                    estado.fechaSeleccionada = iso;
+                    actualizarFechaDisplay();
+                    document.getElementById('calendarPopup').classList.remove('active');
+                    renderizarApp();
+                    renderizarCalendario();
+                    calcularReporteSemanal(); // Recalcular al cambiar fecha
+                };
+                container.appendChild(dia);
+            }
+        }
+
+        function actualizarFechaDisplay() {
+            const parts = estado.fechaSeleccionada.split('-');
+            const fecha = new Date(parts[0], parts[1]-1, parts[2]);
+            document.getElementById('currentDateDisplay').innerText = 
+                fecha.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+        }
+
+        init();
+    </script>
+</body>
+</h
